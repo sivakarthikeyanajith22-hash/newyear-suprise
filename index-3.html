@@ -161,15 +161,86 @@
 
     <section id="music">
       <div class="eyebrow">A song for us</div>
-      <h2>Press play 🎶</h2>
-      <p>Kadhaipoma · Oh My Kadavule</p>
-      <audio controls preload="none">
-        <source src="kadhaipoma.mp3" type="audio/mpeg">
-        Your browser does not support audio playback.
-      </audio>
-      <div class="music-note">Add your legally obtained audio file to this repository and name it <strong>kadhaipoma.mp3</strong>.</div>
+      <h2>A Soft Melody for Us 🎹</h2>
+      <p>A gentle, dreamy instrumental melody to play while you explore our little universe.</p>
+      <button class="button" id="musicToggle" type="button" aria-pressed="false">▶ Play soft music</button>
+      <div class="music-note" id="musicStatus" aria-live="polite">Tap play whenever you're ready. 💜</div>
     </section>
   </main>
   <footer>Made with love, just for NaveenAji 💙💜</footer>
+  <script>
+    // A soft, original browser-generated melody; no external audio file required.
+    (() => {
+      const button = document.getElementById('musicToggle');
+      const status = document.getElementById('musicStatus');
+      let audioContext, master, timer, noteIndex = 0;
+      let playing = false;
+      const melody = [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880, 698.46,
+                      523.25, 659.25, 783.99, 1046.5, 880, 783.99, 659.25, 587.33];
+      const chord = [261.63, 329.63, 392.00];
+
+      function playNote(frequency, start, duration, volume, type='sine') {
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        oscillator.type = type;
+        oscillator.frequency.value = frequency;
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(volume, start + 0.12);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+        oscillator.connect(gain).connect(master);
+        oscillator.start(start);
+        oscillator.stop(start + duration + 0.05);
+      }
+
+      function step() {
+        if (!playing) return;
+        const now = audioContext.currentTime;
+        const beat = noteIndex % 8;
+        playNote(melody[noteIndex % melody.length], now, 1.7, 0.085, 'sine');
+        if (beat === 0 || beat === 4) {
+          chord.forEach((frequency, i) => playNote(frequency * (beat === 4 ? 1.125 : 1), now, 3.1, 0.018, 'triangle'));
+        }
+        noteIndex++;
+      }
+
+      async function startMusic() {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) {
+          status.textContent = 'Audio playback is not supported in this browser.';
+          return;
+        }
+        audioContext = audioContext || new AudioCtx();
+        await audioContext.resume();
+        master = master || audioContext.createGain();
+        master.gain.value = 0.55;
+        master.connect(audioContext.destination);
+        playing = true;
+        step();
+        timer = window.setInterval(step, 850);
+        button.textContent = 'Ⅱ Pause soft music';
+        button.setAttribute('aria-pressed', 'true');
+        status.textContent = 'Playing a soft, dreamy melody… 💜';
+      }
+
+      function stopMusic() {
+        playing = false;
+        window.clearInterval(timer);
+        if (master && audioContext) {
+          master.gain.setTargetAtTime(0.0001, audioContext.currentTime, 0.08);
+          window.setTimeout(() => {
+            if (!playing && master) master.gain.value = 0.55;
+          }, 350);
+        }
+        button.textContent = '▶ Play soft music';
+        button.setAttribute('aria-pressed', 'false');
+        status.textContent = 'Music paused. Tap play to listen again. 💜';
+      }
+
+      button.addEventListener('click', () => {
+        if (playing) stopMusic();
+        else startMusic();
+      });
+    })();
+  </script>
 </body>
 </html>
